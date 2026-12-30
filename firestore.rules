@@ -1,0 +1,218 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ajey.yadavf@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Entity validation blueprints (synchronized with firebase-blueprint.json)
+    function isValidSettings(data) {
+      return data.keys().hasAll(['districtName', 'stateName', 'blocks', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['districtName', 'stateName', 'blocks', 'updatedBy', 'updatedAt'])
+        && data.districtName is string && data.districtName.size() >= 1 && data.districtName.size() <= 100
+        && data.stateName is string && data.stateName.size() <= 100
+        && data.blocks is list && data.blocks.size() <= 40
+        && (data.blocks.size() == 0 || (data.blocks[0] is string && data.blocks[0].size() >= 1 && data.blocks[0].size() <= 100))
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && isValidId(data.addedBy)
+        && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCamp(data) {
+      return data.keys().hasAll([
+          'district', 'block', 'gramPanchayat', 'anganwadiVillage', 'gramSangathan',
+          'campLocation', 'campDate', 'ownerId', 'ownerName',
+          'totalEntries', 'normalCount', 'abnormalCount', 'pendingCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'district', 'block', 'gramPanchayat', 'anganwadiVillage', 'gramSangathan',
+          'campLocation', 'campDate', 'ownerId', 'ownerName',
+          'totalEntries', 'normalCount', 'abnormalCount', 'pendingCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 100
+        && data.block is string && data.block.size() >= 1 && data.block.size() <= 100
+        && data.gramPanchayat is string && data.gramPanchayat.size() >= 1 && data.gramPanchayat.size() <= 120
+        && data.anganwadiVillage is string && data.anganwadiVillage.size() >= 1 && data.anganwadiVillage.size() <= 120
+        && data.gramSangathan is string && data.gramSangathan.size() <= 120
+        && data.campLocation is string && data.campLocation.size() >= 1 && data.campLocation.size() <= 160
+        && isValidDateString(data.campDate)
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.totalEntries is int && data.totalEntries >= 0 && data.totalEntries <= 5000
+        && data.normalCount is int && data.normalCount >= 0 && data.normalCount <= 5000
+        && data.abnormalCount is int && data.abnormalCount >= 0 && data.abnormalCount <= 5000
+        && data.pendingCount is int && data.pendingCount >= 0 && data.pendingCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEntry(data) {
+      return data.keys().hasAll([
+          'campId', 'ownerId', 'srNo', 'block', 'anganwadiVillage',
+          'gramPanchayat', 'gramSangathan', 'campLocation', 'participantName',
+          'mobile', 'reportStatus', 'remarks', 'campDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'campId', 'ownerId', 'srNo', 'block', 'anganwadiVillage',
+          'gramPanchayat', 'gramSangathan', 'campLocation', 'participantName',
+          'mobile', 'reportStatus', 'remarks', 'campDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.campId)
+        && isValidId(data.ownerId)
+        && data.srNo is int && data.srNo >= 1 && data.srNo <= 9999
+        && data.block is string && data.block.size() >= 1 && data.block.size() <= 100
+        && data.anganwadiVillage is string && data.anganwadiVillage.size() >= 1 && data.anganwadiVillage.size() <= 120
+        && data.gramPanchayat is string && data.gramPanchayat.size() >= 1 && data.gramPanchayat.size() <= 120
+        && data.gramSangathan is string && data.gramSangathan.size() <= 120
+        && data.campLocation is string && data.campLocation.size() >= 1 && data.campLocation.size() <= 160
+        && data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120
+        && data.mobile is string && data.mobile.size() <= 10 && data.mobile.matches('^$|^[0-9]{10}$')
+        && data.reportStatus is string && data.reportStatus in ['normal', 'abnormal', 'pending']
+        && data.remarks is string && data.remarks.size() <= 300
+        && isValidDateString(data.campDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // /settings/{settingId} - non-PII district & block configuration
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && settingId == 'district';
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(settingId) && settingId == 'district' && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    // /admins/{uid} - district admin RBAC roster
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming(), uid) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'addedBy']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // /camps/{campId} - Anganwadi / village camp headers
+    match /camps/{campId} {
+      allow get: if isVerifiedUser() && isValidId(campId) && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(campId)
+        && isValidCamp(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().totalEntries == 0
+        && incoming().normalCount == 0
+        && incoming().abnormalCount == 0
+        && incoming().pendingCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(campId)
+        && isValidCamp(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'district', 'block', 'gramPanchayat', 'anganwadiVillage', 'gramSangathan', 'campLocation', 'campDate', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalEntries', 'normalCount', 'abnormalCount', 'pendingCount', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(campId) && (isAdmin() || existing().ownerId == request.auth.uid);
+    }
+
+    // /entries/{entryId} - individual participant rows (contains mobile PII)
+    match /entries/{entryId} {
+      allow get: if isVerifiedUser() && isValidId(entryId) && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/camps/$(incoming().campId))
+        && incoming().ownerId == get(/databases/$(database)/documents/camps/$(incoming().campId)).data.ownerId
+        && (isAdmin() || incoming().ownerId == request.auth.uid);
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidEntry(incoming())
+        && incoming().campId == existing().campId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'srNo', 'gramPanchayat', 'gramSangathan', 'campLocation',
+            'participantName', 'mobile', 'reportStatus', 'remarks', 'updatedAt'
+          ])
+          || (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'block', 'anganwadiVillage', 'campDate', 'srNo', 'gramPanchayat', 'gramSangathan',
+            'campLocation', 'participantName', 'mobile', 'reportStatus', 'remarks', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(entryId) && (isAdmin() || existing().ownerId == request.auth.uid);
+    }
+  }
+}

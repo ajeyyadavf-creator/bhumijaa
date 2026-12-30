@@ -1,0 +1,6 @@
+{
+  "name": "Netra AI District Camp Portal",
+  "description": "District-wide data entry, reporting, and Excel export portal for प्रारूप - 3 (Netra AI) Eye Camps across Anganwadi centers and Gram Panchayats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

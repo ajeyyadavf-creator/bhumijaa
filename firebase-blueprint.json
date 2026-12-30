@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "DistrictSettings": {
+      "title": "DistrictSettings",
+      "description": "District-wide configuration storing the district name, state name, and standardized block list for eye camp data entry.",
+      "type": "object",
+      "properties": {
+        "districtName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name of the district."
+        },
+        "stateName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Name of the state."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Standardized list of development blocks in the district (max 40 entries)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["districtName", "stateName", "blocks", "updatedBy", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative RBAC entry granting district-wide read, write, and export access to a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified email address of the administrator."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the administrator."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "name", "addedBy", "createdAt"]
+    },
+    "Camp": {
+      "title": "Camp",
+      "description": "Header record for a single Anganwadi / Village Netra AI Eye Camp (प्रारूप - 3).",
+      "type": "object",
+      "properties": {
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "District name."
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Development block name."
+        },
+        "gramPanchayat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Gram Panchayat name (ग्राम पंचायत का नाम)."
+        },
+        "anganwadiVillage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Anganwadi center / village name (आंगनवाड़ी केंद्र / ग्राम)."
+        },
+        "gramSangathan": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Default Gram Sangathan / VO name (ग्राम संगठन का नाम)."
+        },
+        "campLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Default camp venue (कैम्प का स्थान)."
+        },
+        "campDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Camp date in YYYY-MM-DD format."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the operator who created this camp."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the operator."
+        },
+        "totalEntries": {
+          "type": "integer",
+          "description": "Aggregate count of participant entries in this camp."
+        },
+        "normalCount": {
+          "type": "integer",
+          "description": "Count of entries with normal report status."
+        },
+        "abnormalCount": {
+          "type": "integer",
+          "description": "Count of entries with abnormal report status."
+        },
+        "pendingCount": {
+          "type": "integer",
+          "description": "Count of entries with pending report status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "district",
+        "block",
+        "gramPanchayat",
+        "anganwadiVillage",
+        "gramSangathan",
+        "campLocation",
+        "campDate",
+        "ownerId",
+        "ownerName",
+        "totalEntries",
+        "normalCount",
+        "abnormalCount",
+        "pendingCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ParticipantEntry": {
+      "title": "ParticipantEntry",
+      "description": "Individual participant screening row from प्रारूप - 3 (Netra AI) आई कैम्प.",
+      "type": "object",
+      "properties": {
+        "campId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID of parent camp document."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the operator owning the parent camp (for strict PII isolation)."
+        },
+        "srNo": {
+          "type": "integer",
+          "description": "Serial number (क्र.सं.) within the camp register."
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Denormalized block name for district filtering."
+        },
+        "anganwadiVillage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Anganwadi center / village name."
+        },
+        "gramPanchayat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Gram Panchayat name (ग्राम पंचायत का नाम)."
+        },
+        "gramSangathan": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Gram Sangathan / Village Organization name (ग्राम संगठन का नाम)."
+        },
+        "campLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Camp venue (कैम्प का स्थान)."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Participant full name (प्रतिभागी का नाम)."
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^[0-9]{10}$",
+          "description": "Participant 10-digit mobile number or empty string (मोबाइल नं.)."
+        },
+        "reportStatus": {
+          "type": "string",
+          "enum": ["normal", "abnormal", "pending"],
+          "description": "Screening report outcome: normal (सामान्य), abnormal (असामान्य), or pending (लंबित)."
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional clinical referral or follow-up note."
+        },
+        "campDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Camp date in YYYY-MM-DD format."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "campId",
+        "ownerId",
+        "srNo",
+        "block",
+        "anganwadiVillage",
+        "gramPanchayat",
+        "gramSangathan",
+        "campLocation",
+        "participantName",
+        "mobile",
+        "reportStatus",
+        "remarks",
+        "campDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/DistrictSettings" },
+      "description": "District configuration document (doc ID: district)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "District administrator allowlist for RBAC."
+    },
+    "/camps/{campId}": {
+      "schema": { "$ref": "#/entities/Camp" },
+      "description": "Anganwadi / Village Netra AI eye camp headers."
+    },
+    "/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ParticipantEntry" },
+      "description": "Individual participant rows from प्रारूप - 3 with strict owner/admin PII isolation."
+    }
+  }
+}
